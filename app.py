@@ -56,7 +56,7 @@ optimize_pipeline_(pipe, image=[Image.new("RGB", (1024, 1024)), Image.new("RGB",
 # --- Constants ---
 MAX_SEED = np.iinfo(np.int32).max
 PROMPTS = {
-    "front": "Move the camera to a front-facing position so the full body of the character is visible. Background is plain white.",
+    "front": "Move the camera to a front-facing position so the full body of the character is visible. The character stands with both arms extended slightly downward and close to the thighs, keeping the body evenly balanced on both sides. The legs are positioned symmetrically with a narrow stance. The background is plain white.",
     "back": "Move the camera to a back-facing position so the full body of the character is visible. Background is plain white.",
     "left": "Move the camera to a side view (profile) from the left so the full body of the character is visible. Background is plain white.",
     "right": "Move the camera to a side view (profile) from the right so the full body of the character is visible. Background is plain white."
@@ -140,7 +140,7 @@ css = """
 """
 
 with gr.Blocks(css=css) as demo:
-    gr.Markdown("# キャラクター4視点立ち絵自動生成（PNG出力対応）")
+    gr.Markdown("# キャラクター4視点立ち絵自動生成")
     gr.Markdown("アップロードしたキャラクター画像から正面・背面・左右側面、さらに4枚連結のPNG画像を出力します。")
 
     with gr.Column(elem_id="col-container"):
