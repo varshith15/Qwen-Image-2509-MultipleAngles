@@ -149,6 +149,17 @@ def generate_turnaround(
 css = """
 #col-container {margin: 0 auto; max-width: 1400px;}
 .image-container img {object-fit: contain !important; max-width: 100%; max-height: 100%;}
+/* 追加: 注意ボックスのスタイル */
+.notice {
+  background: #fff5f5;
+  border: 1px solid #fca5a5;
+  color: #7f1d1d;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
 """
 
 with gr.Blocks(css=css) as demo:
@@ -156,8 +167,18 @@ with gr.Blocks(css=css) as demo:
     gr.Markdown("アップロードしたキャラクター画像から正面・背面・左右側面、さらに4枚連結のPNG画像を出力します。")
 
     with gr.Column(elem_id="col-container"):
+        # 追加: 注意文（アップロード欄の直前に表示）
+        gr.HTML(
+            "<div class='notice'>"
+            "注意：他者が作成した画像のアップロードはご遠慮ください。"
+            "他人の著作物・肖像権を侵害する恐れがあります。"
+            "当アプリ作成者は、アップロード内容による権利侵害について一切の責任を負いません。"
+            "</div>"
+        )
+
         input_image = gr.Image(label="入力画像", type="pil", height=500)
-        # ← 追加: 追記プロンプト欄
+
+        # 追記プロンプト欄
         extra_prompt = gr.Textbox(
             label="追加プロンプト（各視点プロンプトの末尾に追記）",
             placeholder="例: high detail, anime style, soft lighting, 4k, pastel colors",
@@ -183,7 +204,6 @@ with gr.Blocks(css=css) as demo:
             true_guidance_scale = gr.Slider(label="True guidance scale", minimum=1.0, maximum=10.0, step=0.1, value=1.0)
             num_inference_steps = gr.Slider(label="生成ステップ数", minimum=1, maximum=40, step=1, value=4)
 
-    # 入力の並びに extra_prompt を追加
     run_button.click(
         fn=generate_turnaround,
         inputs=[input_image, extra_prompt, seed, randomize_seed, true_guidance_scale, num_inference_steps],
