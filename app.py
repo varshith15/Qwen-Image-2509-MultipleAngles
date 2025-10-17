@@ -95,7 +95,7 @@ def generate_turnaround(
     seed=42,
     randomize_seed=False,
     true_guidance_scale=1.0,
-    num_inference_steps=8,
+    num_inference_steps=4,
     progress=gr.Progress(track_tqdm=True),
 ):
     """
@@ -213,7 +213,7 @@ with gr.Blocks(css=css) as demo:
                     minimum=1,
                     maximum=40,
                     step=1,
-                    value=8,
+                    value=4,
                 )
 
     run_button.click(
