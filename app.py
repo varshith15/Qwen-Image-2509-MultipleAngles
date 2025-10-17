@@ -95,7 +95,7 @@ def generate_turnaround(
     seed=42,
     randomize_seed=False,
     true_guidance_scale=1.0,
-    num_inference_steps=4,
+    num_inference_steps=8,
     progress=gr.Progress(track_tqdm=True),
 ):
     """
@@ -119,31 +119,25 @@ def generate_turnaround(
                 continue
     
     if not pil_images:
-        return [None, None, None, None], seed, "エラー: 入力画像をアップロードしてください"
-    
-    results = []
+        return None, None, None, None, seed, "エラー: 入力画像をアップロードしてください"
     
     # 1. 正面立ち絵を生成
     progress(0.25, desc="正面立ち絵を生成中...")
     front_image = generate_single_view(pil_images, PROMPTS["front"], seed, num_inference_steps, true_guidance_scale)
-    results.append(front_image)
     
     # 2. 正面立ち絵を入力として背面を生成
     progress(0.50, desc="背面立ち絵を生成中...")
     back_image = generate_single_view([front_image], PROMPTS["back"], seed+1, num_inference_steps, true_guidance_scale)
-    results.append(back_image)
     
     # 3. 正面立ち絵を入力として左側面を生成
     progress(0.75, desc="左側面立ち絵を生成中...")
     left_image = generate_single_view([front_image], PROMPTS["left"], seed+2, num_inference_steps, true_guidance_scale)
-    results.append(left_image)
     
     # 4. 正面立ち絵を入力として右側面を生成
     progress(1.0, desc="右側面立ち絵を生成中...")
     right_image = generate_single_view([front_image], PROMPTS["right"], seed+3, num_inference_steps, true_guidance_scale)
-    results.append(right_image)
     
-    return results, seed, "✅ 4視点の立ち絵生成が完了しました"
+    return front_image, back_image, left_image, right_image, seed, "✅ 4視点の立ち絵生成が完了しました"
 
 # --- UI Layout ---
 css = """
@@ -169,7 +163,8 @@ with gr.Blocks(css=css) as demo:
                 show_label=True, 
                 type="pil", 
                 interactive=True,
-                height=400
+                height=400,
+                object_fit="contain"
             )
         
         run_button = gr.Button("🎨 4視点立ち絵を生成", variant="primary", size="lg")
@@ -178,15 +173,15 @@ with gr.Blocks(css=css) as demo:
         
         with gr.Row():
             with gr.Column():
-                result_front = gr.Image(label="正面", type="pil", height=400)
+                result_front = gr.Image(label="正面", type="pil", height=400, show_download_button=True, container=True)
             with gr.Column():
-                result_back = gr.Image(label="背面", type="pil", height=400)
+                result_back = gr.Image(label="背面", type="pil", height=400, show_download_button=True, container=True)
         
         with gr.Row():
             with gr.Column():
-                result_left = gr.Image(label="左側面", type="pil", height=400)
+                result_left = gr.Image(label="左側面", type="pil", height=400, show_download_button=True, container=True)
             with gr.Column():
-                result_right = gr.Image(label="右側面", type="pil", height=400)
+                result_right = gr.Image(label="右側面", type="pil", height=400, show_download_button=True, container=True)
 
         with gr.Accordion("⚙️ 詳細設定", open=False):
             seed = gr.Slider(
@@ -213,12 +208,8 @@ with gr.Blocks(css=css) as demo:
                     minimum=1,
                     maximum=40,
                     step=1,
-                    value=4,
+                    value=8,
                 )
-
-    def update_results(results, seed, status):
-        """結果を個別の画像コンポーネントに分配"""
-        return results[0], results[1], results[2], results[3], seed, status
 
     run_button.click(
         fn=generate_turnaround,
@@ -229,11 +220,7 @@ with gr.Blocks(css=css) as demo:
             true_guidance_scale,
             num_inference_steps,
         ],
-        outputs=[gr.State(), seed, status_text],
-    ).then(
-        fn=update_results,
-        inputs=[gr.State(), seed, status_text],
-        outputs=[result_front, result_back, result_left, result_right, seed, status_text]
+        outputs=[result_front, result_back, result_left, result_right, seed, status_text],
     )
 
 if __name__ == "__main__":
