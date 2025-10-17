@@ -48,7 +48,7 @@ pipe.load_lora_weights(
     "2vXpSwA7/iroiro-lora",
     weight_name="qwen_lora/Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16_dim1.safetensors"
 )
-pipe.fuse_lora(lora_scale=0.8)
+pipe.fuse_lora(lora_scale=0.7)
 pipe.transformer.__class__ = QwenImageTransformer2DModel
 pipe.transformer.set_attn_processor(QwenDoubleStreamAttnProcessorFA3())
 optimize_pipeline_(pipe, image=[Image.new("RGB", (1024, 1024)), Image.new("RGB", (1024, 1024))], prompt="prompt")
