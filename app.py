@@ -101,7 +101,7 @@ def concat_images_horizontally(images, bg_color=(255, 255, 255)):
         x += img.width
     return canvas
 
-@spaces.GPU(duration=120)
+@spaces.GPU()
 def generate_turnaround(
     image,
     extra_prompt="",
