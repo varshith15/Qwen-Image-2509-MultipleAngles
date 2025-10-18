@@ -101,10 +101,10 @@ def concat_images_horizontally(images, bg_color=(255, 255, 255)):
         x += img.width
     return canvas
 
-@spaces.GPU(duration=300)
+@spaces.GPU(duration=120)
 def generate_turnaround(
     image,
-    extra_prompt="",                 # ← 追加: ユーザー追記用プロンプト
+    extra_prompt="",
     seed=42,
     randomize_seed=False,
     true_guidance_scale=1.0,
