@@ -72,7 +72,6 @@ CAMERA_OPTIONS = [
     {"cn": "镜头向右回转90度", "ja": "右に90度回転", "en": "Rotate camera 90° right"},
     {"cn": "将镜头转为俯视", "ja": "上から見下ろす", "en": "Switch to top-down view"},
     {"cn": "将镜头转为仰视", "ja": "下から見上げる", "en": "Switch to low-angle view"},
-    {"cn": "镜头转相机平面视", "ja": "平面視に", "en": "Switch to orthographic view"},
     {"cn": "将镜头转为特写镜头", "ja": "クローズアップ", "en": "Switch to close-up lens"},
     {"cn": "将镜头转为中近景镜头", "ja": "ややクローズアップ", "en": "Switch to medium close-up lens"},
     {"cn": "将镜头转为拉远镜头", "ja": "ズームアウト", "en": "Switch to zoom out lens"},
