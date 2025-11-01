@@ -10,7 +10,6 @@ from qwenimage.pipeline_qwenimage_edit_plus import QwenImageEditPlusPipeline
 from qwenimage.transformer_qwenimage import QwenImageTransformer2DModel
 from qwenimage.qwen_fa3_processor import QwenDoubleStreamAttnProcessorFA3
 import math
-import os
 
 # --- Model Loading ---
 dtype = torch.bfloat16
@@ -49,29 +48,82 @@ pipe.load_lora_weights(
     weight_name="qwen_lora/Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16_dim1.safetensors"
 )
 pipe.fuse_lora(lora_scale=0.7)
+
+pipe.load_lora_weights(
+    "dx8152/Qwen-Edit-2509-Multiple-angles",
+    weight_name="多角度.safetensors"
+)
+pipe.fuse_lora(lora_scale=1.0)
+
 pipe.transformer.__class__ = QwenImageTransformer2DModel
 pipe.transformer.set_attn_processor(QwenDoubleStreamAttnProcessorFA3())
 optimize_pipeline_(pipe, image=[Image.new("RGB", (1024, 1024)), Image.new("RGB", (1024, 1024))], prompt="prompt")
 
 # --- Constants ---
 MAX_SEED = np.iinfo(np.int32).max
-PROMPTS = {
-    "front": "Move the camera to a front-facing position so the full body of the character is visible. The character stands with both arms extended slightly downward and close to the thighs, keeping the body evenly balanced on both sides. The legs are positioned symmetrically with a narrow stance. The background is plain white.",
-    "back": "Move the camera to a back-facing position so the full body of the character is visible. Background is plain white.",
-    "left": "Move the camera to a side view (profile) from the left so the full body of the character is visible. Background is plain white.",
-    "right": "Move the camera to a side view (profile) from the right so the full body of the character is visible. Background is plain white."
-}
 
-# NEW: 出力解像度プリセット
-RESOLUTIONS = {
-    "1:4": (512, 2048),
-    "1:3": (576, 1728),
-    "nealy 9:16": (768, 1344),
-    "nealy 2:3": (832, 1216),
-    "3:4": (896, 1152),
-}
+# プルダウンの定義（value は実際に送る中国語のみ）
+CAMERA_CHOICES = [
+    {
+        "label": "镜头方向左回转45度,カメラを左に45度回転,Rotate camera 45° left,パン左45度（Pan Left 45°）",
+        "value": "镜头方向左回转45度",
+    },
+    {
+        "label": "镜头向右回转45度,カメラを右に45度回転,Rotate camera 45° right,パン右45度（Pan Right 45°）",
+        "value": "镜头向右回转45度",
+    },
+    {
+        "label": "镜头方向左回转90度,カメラを左に90度回転,Rotate camera 90° left,パン左45度（Pan Left 90°）",
+        "value": "镜头方向左回转90度",
+    },
+    {
+        "label": "镜头向右回转90度,カメラを右に90度回転,Rotate camera 90° right,パン右45度（Pan Right 90°）",
+        "value": "镜头向右回转90度",
+    },
+    {
+        "label": "将镜头转为俯视,カメラを上から見下ろす視点に切り替える,Switch to top-down view,上から全体を見下ろす（トップビュー / Top-down View）",
+        "value": "将镜头转为俯视",
+    },
+    {
+        "label": "将镜头转为仰视,カメラを下から見上げる視点に切り替える,Switch to low-angle view,被写体を下から強調して映す（ローアングル / Low Angle）",
+        "value": "将镜头转为仰视",
+    },
+    {
+        "label": "镜头转相机平面视,カメラを平面視に切り替える,Switch to orthographic view,真横からの視点（オルソビュー / Orthographic）",
+        "value": "镜头转相机平面视",
+    },
+    {
+        "label": "将镜头转为特写镜头,カメラをクローズアップに切り替える,Switch to close-up lens,被写体に寄る（望遠・ズームイン / Close-up / Zoom In）",
+        "value": "将镜头转为特写镜头",
+    },
+    {
+        "label": "将镜头转为中近景镜头,カメラをややクローズアップに切り替える,Switch to medium close-up lens,被写体の上半身や顔周辺を中心に映す（中近景 / Medium Close-up）",
+        "value": "将镜头转为中近景镜头",
+    },
+    {
+        "label": "镜头转为广角镜头,カメラをズームアウトに切り替える,Switch to wide-angle lens,広い範囲を捉える（広角 / Wide Angle）",
+        "value": "镜头转为广角镜头",
+    },
+    {
+        "label": "拉远镜头以拍摄被摄体全景,被写体の全容を映すようにカメラを引く,Pull back the camera to capture the whole subject,被写体全体を画面に収めるためにカメラを後退させる（ドリーアウト / Zoom Out / Full view）",
+        "value": "拉远镜头以拍摄被摄体全景",
+    },
+    {
+        "label": "将镜头移动到被摄体正面,カメラを被写体の正面に移動する,Move the camera to the front of the subject,被写体の正面にカメラを配置し、正面ショットを撮影する（フロントビュー / Front shot）",
+        "value": "将镜头移动到被摄体正面",
+    },
+    {
+        "label": "将镜头移动到被摄体背后,カメラを被写体の背面に移動する,Move camera behind the subject,被写体の背後へ回り込み、後ろから撮影する（背面ショット / Behind-the-subject shot）",
+        "value": "将镜头移动到被摄体背后",
+    },
+]
+
+# 自由入力オプション
+CUSTOM_OPTION_VALUE = "__custom__"
+CUSTOM_OPTION_LABEL = "自由入力 / Custom"
 
 def _append_prompt(base: str, extra: str) -> str:
+    """末尾にユーザー指定のプロンプトを追記（空なら変更なし）"""
     extra = (extra or "").strip()
     return (base if not extra else f"{base} {extra}").strip()
 
@@ -88,46 +140,22 @@ def generate_single_view(input_images, prompt, seed, num_inference_steps, true_g
     ).images
     return result[0]
 
-def concat_images_horizontally(images, bg_color=(255, 255, 255)):
-    images = [img.convert("RGB") for img in images if img is not None]
-    if not images:
-        return None
-    h = max(img.height for img in images)
-    resized = []
-    for img in images:
-        if img.height != h:
-            w = int(img.width * (h / img.height))
-            img = img.resize((w, h), Image.LANCZOS)
-        resized.append(img)
-    w_total = sum(img.width for img in resized)
-    canvas = Image.new("RGB", (w_total, h), bg_color)
-    x = 0
-    for img in resized:
-        canvas.paste(img, (x, 0))
-        x += img.width
-    return canvas
-
-# NEW: リサイズユーティリティ
-def resize_to_preset(img: Image.Image, preset_key: str) -> Image.Image:
-    w, h = RESOLUTIONS[preset_key]
-    return img.resize((w, h), Image.LANCZOS)
-
 @spaces.GPU()
-def generate_turnaround(
+def generate_from_dropdown(
     image,
+    dropdown_value,
+    custom,
     extra_prompt="",
-    preset_key="nealy 9:16",  # NEW: デフォルト
     seed=42,
     randomize_seed=False,
     true_guidance_scale=1.0,
     num_inference_steps=4,
     progress=gr.Progress(track_tqdm=True),
 ):
-    """4視点＋横連結PNG生成（ユーザー追記プロンプト対応 & 出力解像度プリセット対応）"""
     if randomize_seed:
         seed = random.randint(0, MAX_SEED)
     if image is None:
-        return None, None, None, None, None, seed, "エラー: 入力画像をアップロードしてください"
+        return None, seed, "エラー: 入力画像をアップロードしてください", ""
 
     if isinstance(image, Image.Image):
         input_image = image.convert("RGB")
@@ -136,105 +164,146 @@ def generate_turnaround(
 
     pil_images = [input_image]
 
-    # 各プロンプト末尾に追記
-    p_front = _append_prompt(PROMPTS["front"], extra_prompt)
-    p_back  = _append_prompt(PROMPTS["back"],  extra_prompt)
-    p_left  = _append_prompt(PROMPTS["left"],  extra_prompt)
-    p_right = _append_prompt(PROMPTS["right"], extra_prompt)
+    if dropdown_value == CUSTOM_OPTION_VALUE:
+        base = (custom or "").strip()
+        if not base:
+            return None, seed, "エラー: 自由入力のプロンプトを入力してください", ""
+    else:
+        base = dropdown_value or CAMERA_CHOICES[0]["value"]
 
-    progress(0.25, desc="正面生成中...")
-    front = generate_single_view(pil_images, p_front, seed, num_inference_steps, true_guidance_scale)
+    final_prompt = _append_prompt(base, extra_prompt)
 
-    progress(0.5, desc="背面生成中...")
-    back = generate_single_view([front], p_back, seed+1, num_inference_steps, true_guidance_scale)
+    progress(0.6, desc="画像生成中...")
+    out = generate_single_view(pil_images, final_prompt, seed, num_inference_steps, true_guidance_scale)
+    progress(1.0, desc="完了")
 
-    progress(0.75, desc="左側面生成中...")
-    left = generate_single_view([front], p_left, seed+2, num_inference_steps, true_guidance_scale)
-
-    progress(1.0, desc="右側面生成中...")
-    right = generate_single_view([front], p_right, seed+3, num_inference_steps, true_guidance_scale)
-
-    # NEW: ここで指定プリセットにリサイズ
-    front_r = resize_to_preset(front, preset_key)
-    back_r  = resize_to_preset(back,  preset_key)
-    left_r  = resize_to_preset(left,  preset_key)
-    right_r = resize_to_preset(right, preset_key)
-
-    # NEW: リサイズ後を連結（横：正面→右→背面→左）
-    concat = concat_images_horizontally([front_r, right_r, back_r, left_r])
-
-    return front_r, back_r, left_r, right_r, concat, seed, f"✅ {preset_key} にリサイズして4視点＋連結画像を生成しました"
+    return out, seed, "1枚生成しました（PNG）", final_prompt
 
 # --- UI ---
 css = """
-#col-container {margin: 0 auto; max-width: 1400px;}
-.image-container img {object-fit: contain !important; max-width: 100%; max-height: 100%;}
-/* 追加: 注意ボックスのスタイル */
+/* レイアウトとカード風スタイル */
+#app-wrap {margin: 0 auto; max-width: 1200px;}
 .notice {
-  background: #fff5f5;
-  border: 1px solid #fca5a5;
-  color: #7f1d1d;
+  background: #fff8e1;
+  border: 1px solid #facc15;
+  color: #713f12;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: 12px;
   font-weight: 600;
   line-height: 1.5;
   margin-bottom: 10px;
 }
+.card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+.small {
+  font-size: 12px;
+  color: #6b7280;
+}
+.preview {
+  background: #f9fafb;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  white-space: pre-wrap;
+}
 """
 
-with gr.Blocks(css=css) as demo:
-    gr.Markdown("# キャラクター4視点立ち絵自動生成")
-    gr.Markdown("アップロードしたキャラクター画像から正面・背面・左右側面、さらに4枚連結のPNG画像を出力します。")
-
-    with gr.Column(elem_id="col-container"):
+with gr.Blocks(css=css, theme=gr.themes.Soft()) as demo:
+    gr.Markdown("## 🎥 カメラワーク選択")
+    with gr.Column(elem_id="app-wrap"):
         gr.HTML(
             "<div class='notice'>"
-            "注意：他者が作成した画像のアップロードはご遠慮ください。"
-            "他人の著作物・肖像権を侵害する恐れがあります。"
-            "当アプリ作成者は、アップロード内容による権利侵害について一切の責任を負いません。"
+            "注意：他者が作成した画像のアップロードはご遠慮ください。権利侵害の可能性があります。"
             "</div>"
         )
 
-        input_image = gr.Image(label="入力画像", type="pil", height=500)
+        with gr.Row():
+            with gr.Column(scale=1):
+                input_image = gr.Image(label="入力画像", type="pil", height=420)
 
-        # 追記プロンプト欄
-        extra_prompt = gr.Textbox(
-            label="追加プロンプト（各視点プロンプトの末尾に追記）",
-            placeholder="例: high detail, anime style, soft lighting, 4k, pastel colors",
-            lines=2
-        )
+            with gr.Column(scale=1, elem_classes=["card"]):
+                dropdown = gr.Dropdown(
+                    label="カメラワーク（説明付き）",
+                    choices=[(item["label"], item["value"]) for item in CAMERA_CHOICES] + [(CUSTOM_OPTION_LABEL, CUSTOM_OPTION_VALUE)],
+                    value=CAMERA_CHOICES[0]["value"],
+                    allow_custom_value=False,   # ★ ユーザーは「自由入力」オプションを選んでテキストボックスに入力
+                    interactive=True,
+                )
 
-        # NEW: 出力解像度プリセットのプルダウン
-        preset_dropdown = gr.Dropdown(
-            label="出力解像度プリセット",
-            choices=list(RESOLUTIONS.keys()),
-            value="nealy 9:16"
-        )
+                custom = gr.Textbox(
+                    label="自由入力／中国語or英語がおすすめ",
+                    placeholder="例: 将镜头转为斜俯视 并 拉远镜头",
+                    visible=False,
+                    lines=2
+                )
 
-        run_button = gr.Button("🎨 生成開始", variant="primary")
-        status_text = gr.Textbox(label="ステータス", interactive=False)
+                extra_prompt = gr.Textbox(
+                    label="追加プロンプト（任意・末尾に付加／中国語or英語がおすすめ）",
+                    placeholder="例:被摄体是一名女孩子",
+                    lines=2
+                )
+
+                with gr.Row():
+                    seed = gr.Slider(label="Seed", minimum=0, maximum=MAX_SEED, step=1, value=0)
+                    randomize_seed = gr.Checkbox(label="ランダムシード", value=True)
+
+                with gr.Row():
+                    true_guidance_scale = gr.Slider(label="True guidance scale", minimum=1.0, maximum=10.0, step=0.1, value=1.0)
+                    num_inference_steps = gr.Slider(label="生成ステップ数", minimum=1, maximum=40, step=1, value=4)
+
+                run_button = gr.Button("この設定で生成", variant="primary")
+
+                # プレビュー（選択中の中国語、最終送信文）
+                selected = gr.Textbox(label="選択中のカメラプロンプト", value=CAMERA_CHOICES[0]["value"], interactive=False)
+                final_prompt_preview = gr.Textbox(label="最終的に送信されるプロンプト（＋追記）", value="", interactive=False)
+
+                # 選択/入力のたびにプレビュー更新 & 自由入力欄の表示切り替え
+                def _sync(v, extra, custom_text):
+                    is_custom = (v == CUSTOM_OPTION_VALUE)
+                    base = (custom_text.strip() if is_custom else (v or CAMERA_CHOICES[0]["value"]))
+                    # 空の自由入力はプレビューでは空表示（エラーは実行時に出す）
+                    final = _append_prompt(base, extra) if base else ""
+                    return (
+                        base,                              # selected
+                        final,                             # final_prompt_preview
+                        gr.update(visible=is_custom),      # custom visibility
+                    )
+
+                dropdown.change(
+                    fn=_sync,
+                    inputs=[dropdown, extra_prompt, custom],
+                    outputs=[selected, final_prompt_preview, custom]
+                )
+                extra_prompt.change(
+                    fn=_sync,
+                    inputs=[dropdown, extra_prompt, custom],
+                    outputs=[selected, final_prompt_preview, custom]
+                )
+                custom.change(
+                    fn=_sync,
+                    inputs=[dropdown, extra_prompt, custom],
+                    outputs=[selected, final_prompt_preview, custom]
+                )
 
         with gr.Row():
-            result_front = gr.Image(label="正面", type="pil", format="png", height=400, show_download_button=True)
-            result_back = gr.Image(label="背面", type="pil", format="png", height=400, show_download_button=True)
-        with gr.Row():
-            result_left = gr.Image(label="左側面", type="pil", format="png", height=400, show_download_button=True)
-            result_right = gr.Image(label="右側面", type="pil", format="png", height=400, show_download_button=True)
+            with gr.Column(scale=1, elem_classes=["card"]):
+                result_image = gr.Image(label="出力画像", type="pil", format="png", height=520, show_download_button=True)
+                status_text = gr.Textbox(label="ステータス", interactive=False)
 
-        # PNG連結出力
-        result_concat = gr.Image(label="連結画像（正面→右→背面→左）", type="pil", format="png", height=400, show_download_button=True)
+                gr.Markdown("**送信プロンプト（確認用）**")
+                final_prompt_small = gr.Textbox(show_label=False, interactive=False, elem_classes=["preview", "small"])
 
-        with gr.Accordion("⚙️ 詳細設定", open=False):
-            seed = gr.Slider(label="Seed", minimum=0, maximum=MAX_SEED, step=1, value=0)
-            randomize_seed = gr.Checkbox(label="ランダムシード", value=True)
-            true_guidance_scale = gr.Slider(label="True guidance scale", minimum=1.0, maximum=10.0, step=0.1, value=1.0)
-            num_inference_steps = gr.Slider(label="生成ステップ数", minimum=1, maximum=40, step=1, value=4)
-
-    # NEW: クリック時に preset_dropdown を引数として渡す
+    # 実行ボタンの配線（custom を追加で渡す）
     run_button.click(
-        fn=generate_turnaround,
-        inputs=[input_image, extra_prompt, preset_dropdown, seed, randomize_seed, true_guidance_scale, num_inference_steps],
-        outputs=[result_front, result_back, result_left, result_right, result_concat, seed, status_text],
+        fn=generate_from_dropdown,
+        inputs=[input_image, dropdown, custom, extra_prompt, seed, randomize_seed, true_guidance_scale, num_inference_steps],
+        outputs=[result_image, seed, status_text, final_prompt_small],
     )
 
 if __name__ == "__main__":
