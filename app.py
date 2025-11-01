@@ -66,6 +66,8 @@ DEFAULT_NUM_INFERENCE_STEPS = 4
 
 # カメラオプション（送信値は常に 'cn'）
 CAMERA_OPTIONS = [
+    {"cn": "镜头方向左回转45度", "ja": "左に45度回転", "en": "Rotate camera 45° left"},
+    {"cn": "镜头向右回转45度", "ja": "右に45度回転", "en": "Rotate camera 45° right"},
     {"cn": "镜头方向左回转90度", "ja": "左に90度回転", "en": "Rotate camera 90° left"},
     {"cn": "镜头向右回转90度", "ja": "右に90度回転", "en": "Rotate camera 90° right"},
     {"cn": "将镜头转为俯视", "ja": "上から見下ろす", "en": "Switch to top-down view"},
