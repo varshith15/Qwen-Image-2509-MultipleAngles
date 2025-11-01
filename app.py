@@ -75,16 +75,14 @@ CAMERA_OPTIONS = [
     {"cn": "将镜头转为特写镜头", "ja": "クローズアップ", "en": "Switch to close-up lens"},
     {"cn": "将镜头转为中近景镜头", "ja": "ややクローズアップ", "en": "Switch to medium close-up lens"},
     {"cn": "将镜头转为拉远镜头", "ja": "ズームアウト", "en": "Switch to zoom out lens"},
-    {"cn": "将镜头移动到被摄体正面", "ja": "被写体の正面に", "en": "Move the camera to the front of the subject"},
-    {"cn": "将镜头移动到被摄体背后", "ja": "被写体の背面に", "en": "Move camera behind the subject"},
 ]
 
 # 自由入力オプション（言語別表示）
 CUSTOM_OPTION_VALUE = "__custom__"
 CUSTOM_LABELS = {
-    "en": "Custom (enter Chinese prompt)",
-    "ja": "自由入力（中国語で入力）",
-    "zh": "自定义（用中文输入）",
+    "en": "Custom (enter Chinese or English prompt)",
+    "ja": "自由入力（中国語、英語で入力）",
+    "zh": "自定义（中文或英文输入）",
 }
 
 # i18n 辞書（表示は単言語）
