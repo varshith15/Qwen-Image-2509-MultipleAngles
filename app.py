@@ -66,8 +66,6 @@ DEFAULT_NUM_INFERENCE_STEPS = 4
 
 # カメラオプション（送信値は常に 'cn'）
 CAMERA_OPTIONS = [
-    {"cn": "镜头方向左回转45度", "ja": "カメラを左に45度回転", "en": "Rotate camera 45° left"},
-    {"cn": "镜头向右回转45度", "ja": "カメラを右に45度回転", "en": "Rotate camera 45° right"},
     {"cn": "镜头方向左回转90度", "ja": "カメラを左に90度回転", "en": "Rotate camera 90° left"},
     {"cn": "镜头向右回转90度", "ja": "カメラを右に90度回転", "en": "Rotate camera 90° right"},
     {"cn": "将镜头转为俯视", "ja": "カメラを上から見下ろす視点に切り替える", "en": "Switch to top-down view"},
@@ -127,7 +125,7 @@ I18N = {
         "ja": "例: 被摄体是一名女孩子",
         "zh": "例如：被摄体是一名女孩子",
     },
-    "accordion": {"en": "Show advanced settings", "ja": "詳細設定を開く", "zh": "展开高级设置"},
+    "accordion": {"en": "Advanced settings", "ja": "詳細設定", "zh": "高级设置"},
     "seed": {"en": "Seed", "ja": "Seed", "zh": "Seed"},
     "rand": {"en": "Randomize seed", "ja": "ランダムシード", "zh": "随机种子"},
     "tgs": {"en": "True guidance scale", "ja": "True guidance scale", "zh": "True guidance scale"},
