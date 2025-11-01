@@ -43,7 +43,7 @@ pipe.load_lora_weights(
     "2vXpSwA7/iroiro-lora",
     weight_name="qwen_lora/Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16_dim1.safetensors"
 )
-pipe.fuse_lora(lora_scale=0.7)
+pipe.fuse_lora(lora_scale=1.0)
 
 pipe.load_lora_weights(
     "dx8152/Qwen-Edit-2509-Multiple-angles",
@@ -73,7 +73,7 @@ CAMERA_OPTIONS = [
     {"cn": "镜头转相机平面视", "ja": "平面視に", "en": "Switch to orthographic view"},
     {"cn": "将镜头转为特写镜头", "ja": "クローズアップ", "en": "Switch to close-up lens"},
     {"cn": "将镜头转为中近景镜头", "ja": "ややクローズアップ", "en": "Switch to medium close-up lens"},
-    {"cn": "拉远镜头并切换为广角镜头", "ja": "ズームアウト", "en": "Pull the camera back and switch to a wide-angle lens"},
+    {"cn": "将镜头转为拉远镜头, "ja": "ズームアウト", "en": "Switch to zoom out lens"},
     {"cn": "将镜头移动到被摄体正面", "ja": "被写体の正面に", "en": "Move the camera to the front of the subject"},
     {"cn": "将镜头移动到被摄体背后", "ja": "被写体の背面に", "en": "Move camera behind the subject"},
 ]
