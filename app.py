@@ -73,7 +73,7 @@ CAMERA_OPTIONS = [
     {"cn": "镜头转相机平面视", "ja": "平面視に", "en": "Switch to orthographic view"},
     {"cn": "将镜头转为特写镜头", "ja": "クローズアップ", "en": "Switch to close-up lens"},
     {"cn": "将镜头转为中近景镜头", "ja": "ややクローズアップ", "en": "Switch to medium close-up lens"},
-    {"cn": "将镜头转为拉远镜头, "ja": "ズームアウト", "en": "Switch to zoom out lens"},
+    {"cn": "将镜头转为拉远镜头", "ja": "ズームアウト", "en": "Switch to zoom out lens"},
     {"cn": "将镜头移动到被摄体正面", "ja": "被写体の正面に", "en": "Move the camera to the front of the subject"},
     {"cn": "将镜头移动到被摄体背后", "ja": "被写体の背面に", "en": "Move camera behind the subject"},
 ]
