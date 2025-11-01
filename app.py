@@ -41,7 +41,7 @@ pipe = QwenImageEditPlusPipeline.from_pretrained(
 
 pipe.load_lora_weights(
     "2vXpSwA7/iroiro-lora",
-    weight_name="qwen_lora/Qwen-Image-Edit-2509-Lightning-4steps-V2.0-bf16_dim1.safetensors"
+    weight_name="qwen_lora/Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16_dim1.safetensors"
 )
 pipe.fuse_lora(lora_scale=0.7)
 
