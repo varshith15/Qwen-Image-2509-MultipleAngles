@@ -47,7 +47,7 @@ pipe.fuse_lora(lora_scale=1.0)
 
 pipe.load_lora_weights(
     "dx8152/Qwen-Edit-2509-Multiple-angles",
-    weight_name="多角度.safetensors",
+    weight_name="镜头转换.safetensors",
 )
 pipe.fuse_lora(lora_scale=1.0)
 
