@@ -9,3 +9,8 @@ kernels
 torchvision
 peft
 torchao==0.11.0
+opencv-python
+tqdm
+
+# Optional: only needed for HuggingFace Spaces deployment
+# spaces
