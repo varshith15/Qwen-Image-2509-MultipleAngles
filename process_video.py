@@ -166,10 +166,16 @@ def process_frame(pipe, frame_path, prompt, seed, num_inference_steps, true_guid
     
     return result[0]
 
+def blend_frames(frame1, frame2, alpha=0.5):
+    """Blend two PIL images together"""
+    return Image.blend(frame1, frame2, alpha)
+
 def process_video_frames(pipe, frame_paths, output_dir, prompt, seed=0, 
-                        num_inference_steps=4, true_guidance_scale=1.0, device="cuda"):
+                        num_inference_steps=4, true_guidance_scale=1.0, device="cuda",
+                        consistency_mode="fixed_seed", blend_strength=0.0, 
+                        use_previous_frame=False):
     """
-    Process all frames through the pipeline
+    Process all frames through the pipeline with temporal consistency options
     
     Args:
         pipe: The initialized pipeline
@@ -180,27 +186,64 @@ def process_video_frames(pipe, frame_paths, output_dir, prompt, seed=0,
         num_inference_steps: Number of inference steps
         true_guidance_scale: Guidance scale
         device: Device to use
+        consistency_mode: "fixed_seed" (same seed for all frames), 
+                         "varying_seed" (different seed per frame),
+                         "progressive_seed" (gradually changing seed)
+        blend_strength: Strength of frame blending (0.0-1.0), 0.0=no blending
+        use_previous_frame: Use previous processed frame as additional context
     
     Returns:
         List of processed frame paths
     """
     os.makedirs(output_dir, exist_ok=True)
     processed_paths = []
+    previous_output = None
     
     for i, frame_path in enumerate(tqdm(frame_paths, desc="Processing frames")):
-        # Use a different seed for each frame to add variation
-        frame_seed = seed + i
+        # Determine seed based on consistency mode
+        if consistency_mode == "fixed_seed":
+            frame_seed = seed
+        elif consistency_mode == "progressive_seed":
+            # Gradually change seed to allow smooth transitions
+            frame_seed = seed + (i // 10)  # Change seed every 10 frames
+        else:  # varying_seed
+            frame_seed = seed + i
         
-        # Process the frame
-        output_image = process_frame(
-            pipe, frame_path, prompt, frame_seed, 
-            num_inference_steps, true_guidance_scale, device
-        )
+        # Load current frame
+        input_image = Image.open(frame_path).convert("RGB")
+        
+        # Optionally use previous processed frame as additional context
+        if use_previous_frame and previous_output is not None:
+            # Provide both previous output and current input for better consistency
+            pil_images = [previous_output, input_image]
+        else:
+            pil_images = [input_image]
+        
+        # Generate with the pipeline
+        generator = torch.Generator(device=device).manual_seed(frame_seed)
+        result = pipe(
+            image=pil_images,
+            prompt=prompt,
+            negative_prompt=" ",
+            num_inference_steps=num_inference_steps,
+            generator=generator,
+            true_cfg_scale=true_guidance_scale,
+            num_images_per_prompt=1,
+        ).images
+        
+        output_image = result[0]
+        
+        # Apply temporal blending with previous frame if enabled
+        if blend_strength > 0.0 and previous_output is not None:
+            output_image = blend_frames(previous_output, output_image, blend_strength)
         
         # Save processed frame
         output_path = os.path.join(output_dir, f"processed_{i:06d}.png")
         output_image.save(output_path)
         processed_paths.append(output_path)
+        
+        # Store for next iteration
+        previous_output = output_image
     
     return processed_paths
 
@@ -265,6 +308,15 @@ def main():
     parser.add_argument("--work-dir", type=str, default="./video_work",
                        help="Working directory for temporary frames")
     
+    # Temporal consistency options
+    parser.add_argument("--consistency-mode", type=str, default="fixed_seed",
+                       choices=["fixed_seed", "varying_seed", "progressive_seed"],
+                       help="Seed strategy: fixed_seed (most consistent), varying_seed (most variation), progressive_seed (balanced)")
+    parser.add_argument("--blend-strength", type=float, default=0.0,
+                       help="Temporal blending strength (0.0-0.5 recommended, 0.0=disabled)")
+    parser.add_argument("--use-previous-frame", action="store_true",
+                       help="Use previous processed frame as additional context for better consistency")
+    
     args = parser.parse_args()
     
     # Validate input
@@ -310,12 +362,21 @@ def main():
     
     # Process frames
     print("\n=== Processing frames ===")
+    print(f"Consistency mode: {args.consistency_mode}")
+    if args.blend_strength > 0:
+        print(f"Temporal blending: {args.blend_strength}")
+    if args.use_previous_frame:
+        print("Using previous frame as context: enabled")
+    
     processed_paths = process_video_frames(
         pipe, frame_paths, processed_dir, prompt,
         seed=args.seed,
         num_inference_steps=args.steps,
         true_guidance_scale=args.guidance_scale,
-        device=args.device
+        device=args.device,
+        consistency_mode=args.consistency_mode,
+        blend_strength=args.blend_strength,
+        use_previous_frame=args.use_previous_frame
     )
     
     # Create output video
